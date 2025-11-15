@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Public fixtures (read-only)
+    match /fixtures/{fixtureId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Each user can read/write their own profile
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Bets can be created and read only by the owner; updates blocked (settlement must be server-side)
+    match /bets/{betId} {
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}
